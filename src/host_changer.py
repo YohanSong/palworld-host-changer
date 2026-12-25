@@ -6,7 +6,7 @@
 - 필요 파일: 같은 폴더의 ooz.dll (Oodle Kraken 압축 해제용, third_party/ooz 에서 빌드)
 - 압축 쓰기는 PlZ(zlib) — 게임이 읽고 자기 포맷으로 재발행함 (2026-09-03 실증).
 """
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 import ctypes, os, re, shutil, struct, sys, zlib
 from bisect import bisect_right
@@ -231,7 +231,7 @@ def uid_to_filename(uid):
 # 바이너리)에 있어 PlayerUId 앵커 스왑이 못 미친다. 여기서 구조 파싱으로
 # admin_player_uid / players[].player_uid / 길드명(uid 문자열)만 정밀 스왑.
 # 블롭 내 레이아웃(2026-09 게임 실측): ...[admin uid16][멤버수 u32]
-#   [멤버: uid16 + last_online i64 + 이름 fstring]... — 이 블록을 검증 파싱.
+#   [멤버: uid16 + last_online i64 + 이름 fstring + 역할 u8]... — 앞에서부터 구조 파싱.
 
 def _iter_group_rawdata(d):
     """GroupSaveDataMap의 각 RawData 블롭 (시작, 끝, 그룹타입) 생성."""
@@ -274,42 +274,38 @@ def _iter_group_rawdata(d):
                 raise RuntimeError(f"guild data: unexpected type {typ} @{p:#x}")
 
 
-def _find_players_block(d, s, e):
-    """길드 블롭 꼬리에 있는 [admin uid16][멤버수 i32][멤버…][고정 트레일러]를
-    뒤에서부터 앵커링해 찾는다. 성공 시 (admin위치, [멤버uid위치…]), 실패 시 (None,None).
-    멤버 구조: uid16 + last_online i64 + 이름 fstring. 블록 뒤 트레일러(≈31B)는 허용."""
-    hdr_min = s + 20
-    for q in range(e - 24, hdr_min, -1):
-        (cnt,) = struct.unpack_from("<i", d, q + 16)
-        if not (1 <= cnt <= 8):
-            continue
-        p = q + 20
-        poss = []
-        ok = True
-        for _ in range(cnt):
-            if p + 28 > e:
-                ok = False
-                break
-            poss.append(p)
-            p += 24                               # uid16 + last_online i64
-            (ln,) = struct.unpack_from("<i", d, p)
-            if ln == 0 or not (-128 <= ln <= 128):
-                ok = False
-                break
-            if ln > 0:
-                if p + 4 + ln > e or d[p + 4 + ln - 1] != 0:
-                    ok = False
-                    break
-                p += 4 + ln
-            else:
-                n = -ln
-                if p + 4 + 2*n > e or d[p + 4 + 2*n - 2:p + 4 + 2*n] != b"\x00\x00":
-                    ok = False
-                    break
-                p += 4 + 2*n
-        if ok and 0 <= e - p <= 48:               # 뒤 고정 트레일러 허용
-            return q, poss
-    return None, None
+def _guild_uid_sites(g, p):
+    """길드 블롭 g 에서 [길드장 uid 위치, 멤버 uid 위치…]. p = 핸들 배열 끝.
+    1.0부터 멤버마다 이름 뒤에 역할 1바이트가 붙고, 멤버 목록 뒤에 역할별 권한표가 온다.
+    끝까지 읽어 길이가 정확히 맞아야 인정하고, 모르는 구조면 None."""
+    def skip(q, size):                            # [개수 u32][항목 size바이트…]
+        return q + 4 + struct.unpack_from("<I", g, q)[0] * size
+
+    for has_roles in (True, False):               # 1.0 이후 / 이전
+        try:
+            q = skip(p + 5, 16)                   # org_type, 4B, base_ids
+            q = skip(q + 8, 16)                   # i32, base_camp_level, 거점 오브젝트
+            _, q = read_fstring(g, q)             # guild_name
+            q = skip(q + 16, 60)                  # 마지막 개명자 uid, 지도 마커
+            if has_roles:
+                q = skip(q, 1) + 4                # 길드 상자 허용 역할, i32
+            sites = [q]                           # admin_player_uid
+            (cnt,) = struct.unpack_from("<I", g, q + 16)
+            q += 20
+            for _ in range(cnt):
+                sites.append(q)
+                _, q = read_fstring(g, q + 24)    # uid16 + last_online i64 + 이름
+                q += has_roles
+            if has_roles:
+                (cnt,) = struct.unpack_from("<I", g, q)
+                q += 4
+                for _ in range(cnt):
+                    q = skip(q + 1, 1)            # 역할, 권한 목록
+            if q + 4 == len(g):
+                return sites
+        except struct.error:                      # 블롭 밖을 읽음 = 이 구조가 아님
+            pass
+    return None
 
 
 def _player_instances(d):
@@ -354,9 +350,10 @@ def fix_group_blobs(data, a, b):
 
     구조 실측(2026-09): 길드 블롭 =
       group_id(16) + group_name(fstring) + handles[cnt]{guid16, instance16}
-      + org_type(1) + base_ids[…] + base_camp_level(i32) + map_object[…]
-      + guild_name(fstring) + admin_uid(16) + players[cnt]{uid16,i64,name}
-      + 고정 트레일러(31B)
+      + org_type(1) + 4B + base_ids[…] + i32 + base_camp_level(i32) + map_object[…]
+      + guild_name(fstring) + 개명자 uid(16) + 지도 마커[…]{60B}
+      + 상자 허용 역할[…]{u8} + i32 + admin_uid(16)
+      + players[cnt]{uid16,i64,name,역할 u8} + 역할별 권한[…]{u8,u8[…]} + 4B
 
     보정 3종(팰 센티넬 절대 미접촉):
     A) admin_player_uid, players[].player_uid : a↔b 맞교환 → 호스트 소속 길드 결정.
@@ -395,11 +392,12 @@ def fix_group_blobs(data, a, b):
         if hfix:
             did.append(f"player handles {hfix}")
 
-        # (A) admin/players 꼬리 블록 스왑
-        aq, poss = _find_players_block(d, s, e)
-        if aq is not None:
+        # (A) admin/players uid 스왑
+        sites = _guild_uid_sites(bytes(d[s:e]), hend - s)
+        if sites is not None:
             ab = 0
-            for pos in [aq] + poss:
+            for pos in sites:
+                pos += s
                 cur = bytes(d[pos:pos+16])
                 if cur == a:
                     d[pos:pos+16] = b
@@ -409,6 +407,10 @@ def fix_group_blobs(data, a, b):
                     ab += 1
             if ab:
                 did.append(f"admin/members {ab}")
+        elif gtype.endswith("::Guild"):
+            # 길드만 옛 uid로 남기면 새 호스트가 남의 길드에 흡수된다 → 저장 전에 중단
+            raise RuntimeError("guild data: unknown layout, nothing was changed "
+                               "(this Palworld version may not be supported yet)")
         else:
             did.append("!!admin block not found")
 

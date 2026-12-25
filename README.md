@@ -5,8 +5,8 @@ Pals, bases, guilds and items come with you. Free, open source, Windows, no inst
 
 [![Download](https://img.shields.io/github/v/release/YohanSong/palworld-host-changer?label=download&color=2ea44f)](https://github.com/YohanSong/palworld-host-changer/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/YohanSong/palworld-host-changer/total?color=blue)](https://github.com/YohanSong/palworld-host-changer/releases)
-[![Palworld](https://img.shields.io/badge/Palworld-1.0.5-orange)](#compatibility)
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%20detections-success)](https://www.virustotal.com/gui/file/d6068399c5c9811226f821ee71c3b1340e80b9d2d3a014914e36d84f20c4675a)
+[![Palworld](https://img.shields.io/badge/Palworld-1.1.1-orange)](#compatibility)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%20detections-success)](https://www.virustotal.com/gui/file/82b5281158e29750df17d1227f6d4519040f9532e4cd96429eb5ded4f3dea3bd)
 [![License](https://img.shields.io/github/license/YohanSong/palworld-host-changer)](LICENSE)
 
 **English** | [한국어](docs/README.ko.md) | [简体中文](docs/README.zh.md) | [日本語](docs/README.ja.md) — the app itself switches between all four languages.
@@ -52,7 +52,7 @@ Step-by-step Steam guides: [English](https://steamcommunity.com/sharedfiles/file
 
 - The host is always player UID `00000000000000000000000000000001` (`001`). Whoever opens the save takes that slot.
 - **Pals are keyed by `001` too** (a host-slot sentinel in `CharacterSaveParameterMap`; the real owner is in `OwnerPlayerUId`). Rewriting every `001` breaks every pal key → empty palboxes. This tool only swaps entries flagged `IsPlayer`.
-- Guild admin/member UIDs and player handles inside `GroupSaveDataMap` → `RawData` must follow the swap, or the new host gets absorbed into the old host's guild and the base looks gone. 1.0 guild entries end with a fixed trailer after the member list.
+- Guild admin/member UIDs and player handles inside `GroupSaveDataMap` → `RawData` must follow the swap, or the new host gets absorbed into the old host's guild and the base looks gone. Since 1.0 each member entry ends with a role byte, and a role permission table follows the member list.
 - Player `.sav` files: the UID inside must match the file name.
 - Guest UIDs are fixed per Steam account but only appear after the first join; they can't be computed from a SteamID.
 - Explored map data lives in each PC's own `LocalData.sav` (`WorldMapUISaveDataMap` → `MaskTextureData`), not in the world save.
@@ -64,7 +64,8 @@ Step-by-step Steam guides: [English](https://steamcommunity.com/sharedfiles/file
 ## Compatibility
 
 - Co-op (invite code) worlds. Not a dedicated-server migration tool.
-- **Palworld v1.0.5 (current)**: self-test passed on a real v1.0.5 save (Nov 2026) — host change, change back byte-identical, export.
+- **Palworld v1.1.1 (current)**: self-test passed on a real v1.1.1 save (Dec 2026) — host change, change back byte-identical, export.
+- Palworld v1.0.5: same self-test passed (Nov 2026).
 - Palworld v1.0.3: used on a 4-player world — two host changes, a guest restore and a map restore, all confirmed in game.
 - If a future patch breaks something, please [open an issue](https://github.com/YohanSong/palworld-host-changer/issues).
 - Windows 10/11.
@@ -74,7 +75,7 @@ Step-by-step Steam guides: [English](https://steamcommunity.com/sharedfiles/file
 **How do I change the host in Palworld co-op?** Use the steps above: the new host's character is moved into the host slot (UID 001).
 **Can I give my co-op world to a friend?** Yes — **Export** with your friend's character selected, send the folder, they put it in their `SaveGames\<number>\`.
 **Why did my pals disappear after moving the save?** Pal keys share the host UID; tools that replace it everywhere lose them. This one doesn't.
-**Does it work after the 1.0 release? Older host-fix tools don't.** Yes — 1.0 saves are Oodle-compressed (`PlM1`), which older tools can't read; this one decompresses them directly. Checked on v1.0.5.
+**Does it work after the 1.0 release? Older host-fix tools don't.** Yes — 1.0 saves are Oodle-compressed (`PlM1`), which older tools can't read; this one decompresses them directly. Checked on v1.1.1.
 **My friend gets the character creation screen after the host change.** Use **Restore guest character**.
 **Is this for dedicated servers?** No, co-op (invite code) worlds only.
 **Is the download safe?** Source is in this repo, the release ships the signed Python runtime + `.py` files, and the zip scans clean on VirusTotal. A single PyInstaller `.exe` was dropped because Microsoft Defender falsely flags those (`Wacatac!ml`).

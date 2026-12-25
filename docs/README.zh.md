@@ -58,12 +58,12 @@ Steam 图文教程: https://steamcommunity.com/sharedfiles/filedetails/?id=38451
 ## 兼容性 / 注意
 
 - 适用于联机（邀请码）世界，不是专用服务器迁移工具。
-- **最新 v1.0.5**：已用真实的 v1.0.5 存档通过自检（2026-11）— 更换房主、换回后逐字节一致、导出。
+- **最新 v1.1.1**：已用真实的 v1.1.1 存档通过自检（2026-12）— 更换房主、换回后逐字节一致、导出。
 - v1.0.3：在 4 人世界中两次更换房主、恢复客人角色、恢复地图，均已在游戏中确认。
 - 今后的更新如有问题请提交 [Issue](https://github.com/YohanSong/palworld-host-changer/issues)。
 - 只打开你信任的人发来的存档。
 - 请解压后再运行，不要在压缩包内直接运行。
-- 为什么不是 exe：PyInstaller 打包的 exe 会被 Windows Defender 误报为 `Wacatac!ml`，所以发布签名的官方运行环境 + 源代码 → [VirusTotal 0 检出](https://www.virustotal.com/gui/file/d6068399c5c9811226f821ee71c3b1340e80b9d2d3a014914e36d84f20c4675a)。
+- 为什么不是 exe：PyInstaller 打包的 exe 会被 Windows Defender 误报为 `Wacatac!ml`，所以发布签名的官方运行环境 + 源代码 → [VirusTotal 0 检出](https://www.virustotal.com/gui/file/82b5281158e29750df17d1227f6d4519040f9532e4cd96429eb5ded4f3dea3bd)。
 
 ## 许可 / 致谢
 

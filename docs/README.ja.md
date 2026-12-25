@@ -58,12 +58,12 @@ Steam ガイド: https://steamcommunity.com/sharedfiles/filedetails/?id=38451139
 ## 対応 / 注意
 
 - 協力プレイ（招待コード）ワールド用です。専用サーバーへの移行ツールではありません。
-- **最新 v1.0.5**：実際の v1.0.5 セーブでセルフテストに合格（2026-11）— ホスト変更、元に戻すとバイト一致、書き出し。
+- **最新 v1.1.1**：実際の v1.1.1 セーブでセルフテストに合格（2026-12）— ホスト変更、元に戻すとバイト一致、書き出し。
 - v1.0.3：4 人ワールドでホスト変更 2 回、ゲスト復元、マップ復元をゲーム内で確認。
 - 今後のアップデートで問題があれば [Issue](https://github.com/YohanSong/palworld-host-changer/issues) へ。
 - 信頼できる人のセーブだけを開いてください。
 - zip の中から直接起動せず、展開してから起動してください。
-- exe ではない理由：PyInstaller の exe は Windows Defender に `Wacatac!ml` と誤検知されるため、署名付きの公式ランタイム + ソースで配布しています → [VirusTotal 検出 0](https://www.virustotal.com/gui/file/d6068399c5c9811226f821ee71c3b1340e80b9d2d3a014914e36d84f20c4675a)。
+- exe ではない理由：PyInstaller の exe は Windows Defender に `Wacatac!ml` と誤検知されるため、署名付きの公式ランタイム + ソースで配布しています → [VirusTotal 検出 0](https://www.virustotal.com/gui/file/82b5281158e29750df17d1227f6d4519040f9532e4cd96429eb5ded4f3dea3bd)。
 
 ## ライセンス / クレジット
 
